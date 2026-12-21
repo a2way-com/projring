@@ -22,11 +22,14 @@ not stored, and covers every local branch:
 
 ## Install
 
-Build from source for now:
+First install [`relget`](https://github.com/a2way-com/relget) (its README has
+the bootstrap line), then:
 
 ```bash
-go build -o projring .
+relget install github.com/a2way-com/projring
 ```
+
+To build from source: `go build -o projring .`
 
 Shell completions:
 
