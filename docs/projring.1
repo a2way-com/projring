@@ -1,0 +1,104 @@
+.TH PROJRING 1 "2026-12" "projring" "User Commands"
+.SH NAME
+projring \- one manifest for every project
+.SH SYNOPSIS
+.B projring
+.I command
+.RI [ arguments ]
+.SH DESCRIPTION
+.B projring
+keeps a single list of projects
+.RB ( ~/Projectsfile )
+with their path, git remote, tags and note, and reports their live git
+state. Projects live under
+.RB ( ~/Projects )
+unless an entry gives another path. It tracks first-level projects only:
+what is inside them belongs to each project.
+.SH COMMANDS
+.TP
+.B list [--json]
+Print the manifest.
+.TP
+.B status [ project ...] [--json] [--fetch] [-v]
+Inspect each project and print
+.BR "In sync" ,
+.B "Not in sync"
+or
+.BR WIP .
+.B \-\-fetch
+updates remote-tracking refs first.
+.B \-v
+lists every branch and how it compares with its upstream.
+.TP
+.B add \fIPATH\fR [--name \fIN\fR] [--tags \fIa,b\fR] [--note \fIS\fR] [--remote \fIURL\fR]
+Track a project. A bare name is looked up under the project root. The origin
+remote is recorded when the project is a git repository.
+.TP
+.B remove \fIproject\fR ...
+Forget projects.
+.TP
+.B discover [--dir \fIDIR\fR] [--dry-run]
+Add immediate subdirectories of the project root that are not tracked yet.
+.TP
+.B check [--json]
+Print entries whose path is gone. Exits 1 if any are missing.
+.TP
+.B clean [--save]
+Report duplicate and missing entries; with
+.B --save
+drop them.
+.TP
+.B sync
+.B discover
+followed by
+.BR "clean --save" .
+.TP
+.B edit
+Open the manifest in
+.BR $VISUAL " or " $EDITOR .
+.TP
+.B path \fIproject\fR
+Print a project's directory.
+.TP
+.B open \fIproject\fR
+Open a project's directory.
+.TP
+.B version
+Print the version.
+.TP
+.B completions bash|zsh|fish
+Print a shell completion script.
+.SH "MANIFEST FORMAT"
+One section per project, named after it:
+.PP
+.nf
+[projring]
+path = ~/Projects/projring
+remote = git@github.com:a2way-com/projring.git
+tags = go, cli
+note = One Projectsfile for every project
+.fi
+.PP
+.B path
+defaults to
+.IR ~/Projects/<name> .
+.B # starts a comment; inline comments after a value are ignored.
+.SH STATUS
+For every local branch,
+.B projring status
+compares the branch with its upstream:
+.B WIP
+when there is uncommitted work,
+.B "Not in sync"
+when any branch is ahead, behind, gone or has no upstream, and
+.B "In sync"
+when all of them match.
+.SH ENVIRONMENT
+.TP
+.B PROJECTSFILE
+Manifest path, default
+.IR ~/Projectsfile .
+.TP
+.B PROJECTS_DIR
+Default project root, default
+.IR ~/Projects .
