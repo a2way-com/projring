@@ -82,20 +82,28 @@ func (s State) Label() string {
 
 // Branch is one local branch and how it compares with its upstream.
 type Branch struct {
-	Name     string `json:"name"`
-	Upstream string `json:"upstream,omitempty"`
-	Ahead    int    `json:"ahead,omitempty"`
-	Behind   int    `json:"behind,omitempty"`
-	Gone     bool   `json:"gone,omitempty"`
+	Name      string `json:"name"`
+	Upstream  string `json:"upstream,omitempty"`
+	Ahead     int    `json:"ahead,omitempty"`
+	Behind    int    `json:"behind,omitempty"`
+	Gone      bool   `json:"gone,omitempty"`
+	LocalOnly bool   `json:"localOnly,omitempty"`
 }
 
 // Synced reports whether the branch matches its remote-tracking branch.
+// Local-only branches are ignored, so they always count as synced.
 func (b Branch) Synced() bool {
+	if b.LocalOnly {
+		return true
+	}
 	return b.Upstream != "" && !b.Gone && b.Ahead == 0 && b.Behind == 0
 }
 
 // String describes the branch in one line.
 func (b Branch) String() string {
+	if b.LocalOnly {
+		return "local-only (ignored)"
+	}
 	switch {
 	case b.Upstream == "":
 		return "no upstream"
@@ -123,8 +131,9 @@ type Status struct {
 }
 
 // Inspect looks at the project at path. With fetch it first updates the
-// remote-tracking refs, which needs the network.
-func Inspect(name, path string, fetch bool) Status {
+// remote-tracking refs, which needs the network. Branch names given in
+// localOnly are ignored by the sync check.
+func Inspect(name, path string, fetch bool, localOnly ...string) Status {
 	st := Status{Name: name, Path: path}
 	info, err := os.Stat(path)
 	if err != nil {
@@ -153,7 +162,7 @@ func Inspect(name, path string, fetch bool) Status {
 	if out, err := git(path, "status", "--porcelain"); err == nil {
 		st.Dirty = strings.TrimSpace(out) != ""
 	}
-	st.Branches = branches(path)
+	st.Branches = branches(path, localOnly)
 	synced := true
 	for _, b := range st.Branches {
 		if !b.Synced() {
@@ -181,7 +190,11 @@ func Origin(path string) string {
 	return strings.TrimSpace(out)
 }
 
-func branches(path string) []Branch {
+func branches(path string, localOnly []string) []Branch {
+	ignored := map[string]bool{}
+	for _, name := range localOnly {
+		ignored[name] = true
+	}
 	out, err := git(path, "for-each-ref",
 		"--format=%(refname:short)%00%(upstream:short)%00%(upstream:track)",
 		"refs/heads")
@@ -197,7 +210,7 @@ func branches(path string) []Branch {
 		if len(parts) < 3 {
 			continue
 		}
-		b := Branch{Name: parts[0], Upstream: parts[1]}
+		b := Branch{Name: parts[0], Upstream: parts[1], LocalOnly: ignored[parts[0]]}
 		parseTrack(&b, parts[2])
 		list = append(list, b)
 	}

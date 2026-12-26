@@ -77,20 +77,26 @@ path = ~/Projects/projring
 remote = git@github.com:a2way-com/projring.git
 tags = go, cli
 note = One Projectsfile for every project
+local-only-branches = dev
 .fi
 .PP
 .B path
 defaults to
 .IR ~/Projects/<name> .
+.B local-only-branches
+is an optional comma-separated list of local branches that
+.B status
+ignores when checking sync.
 .B # starts a comment; inline comments after a value are ignored.
 .SH STATUS
-For every local branch,
+For every local branch except those listed in
+.BR local-only-branches ,
 .B projring status
 compares the branch with its upstream:
 .B WIP
 when there is uncommitted work,
 .B "Not in sync"
-when any branch is ahead, behind, gone or has no upstream, and
+when any checked branch is ahead, behind, gone or has no upstream, and
 .B "In sync"
 when all of them match.
 .SH ENVIRONMENT

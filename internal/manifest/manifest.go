@@ -19,7 +19,8 @@ const DefaultName = "Projectsfile"
 const Template = `# Projectsfile - every project, in one place.
 #
 #   [name] section, one per project, named after it,
-#   keys: path, remote, tags, note. path defaults to ~/Projects/<name>.
+#   keys: path, remote, tags, note, local-only-branches.
+#   path defaults to ~/Projects/<name>.
 #   # starts a comment.
 #
 #   projring list       show the manifest
@@ -37,15 +38,17 @@ const Template = `# Projectsfile - every project, in one place.
 # remote = git@github.com:you/example.git
 # tags = go, cli
 # note = what it is
+# local-only-branches = dev
 `
 
 // Project is one manifest entry.
 type Project struct {
-	Name   string   `json:"name"`
-	Path   string   `json:"path,omitempty"`
-	Remote string   `json:"remote,omitempty"`
-	Tags   []string `json:"tags,omitempty"`
-	Note   string   `json:"note,omitempty"`
+	Name              string   `json:"name"`
+	Path              string   `json:"path,omitempty"`
+	Remote            string   `json:"remote,omitempty"`
+	Tags              []string `json:"tags,omitempty"`
+	Note              string   `json:"note,omitempty"`
+	LocalOnlyBranches []string `json:"localOnlyBranches,omitempty"`
 }
 
 // Kind describes what a line of the manifest is.
@@ -178,6 +181,10 @@ func ValidName(name string) bool {
 
 // SplitTags splits a comma-separated tag list.
 func SplitTags(s string) []string {
+	return splitList(s)
+}
+
+func splitList(s string) []string {
 	var out []string
 	for _, t := range strings.Split(s, ",") {
 		if t = strings.TrimSpace(t); t != "" {
@@ -189,7 +196,11 @@ func SplitTags(s string) []string {
 
 // JoinTags renders a tag list the way the manifest stores it.
 func JoinTags(tags []string) string {
-	return strings.Join(tags, ", ")
+	return joinList(tags)
+}
+
+func joinList(items []string) string {
+	return strings.Join(items, ", ")
 }
 
 // Projects returns every section as a project, in file order.
@@ -235,6 +246,8 @@ func applyLine(p *Project, l Line) {
 		p.Tags = SplitTags(l.Value)
 	case "note":
 		p.Note = l.Value
+	case "local-only-branches":
+		p.LocalOnlyBranches = splitList(l.Value)
 	}
 }
 
@@ -263,6 +276,7 @@ func (f *File) Add(p Project) {
 	add("remote", p.Remote)
 	add("tags", JoinTags(p.Tags))
 	add("note", p.Note)
+	add("local-only-branches", joinList(p.LocalOnlyBranches))
 }
 
 // Remove drops every section named name and reports how many were dropped.

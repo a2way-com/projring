@@ -7,13 +7,14 @@ it is in sync.*
 `$PROJECTSFILE`), and computes their live git state. Projects live under
 `~/Projects` (or `$PROJECTS_DIR`) unless an entry says otherwise.
 
-Each entry records a path, the git remote, tags and a note. Status is derived,
-not stored, and covers every local branch:
+Each entry records a path, the git remote, tags, a note and optionally local-only
+branches. Status is derived, not stored, and covers every local branch except
+those listed in `local-only-branches`:
 
 | State | Meaning |
 |---|---|
-| `In sync` | every branch matches its remote-tracking branch |
-| `Not in sync` | some branch is ahead, behind, gone, or has no upstream |
+| `In sync` | every checked branch matches its remote-tracking branch |
+| `Not in sync` | some checked branch is ahead, behind, gone, or has no upstream |
 | `WIP` | there is uncommitted work (tracked or untracked) |
 | `Missing` | the project directory is gone |
 | `No git` | the directory is not a git repository |
@@ -68,6 +69,7 @@ path = ~/Projects/projring
 remote = git@github.com:a2way-com/projring.git
 tags = go, cli
 note = One Projectsfile for every project
+local-only-branches = dev
 
 [hermes]
 path = ~/Projects/Hermes
@@ -76,7 +78,9 @@ tags = agent, go
 
 - `[name]`: one section per project, named after it; the name is the key.
 - `path`: where the project lives; defaults to `~/Projects/<name>`.
-- `remote`, `tags`, `note`: optional rich fields.
+- `remote`, `tags`, `note`, `local-only-branches`: optional rich fields.
+  `local-only-branches` is a comma-separated list of local branch names that
+  `status` ignores when checking sync, such as unpublished `dev` branches.
 - `#` starts a comment; inline comments after a value are ignored.
 
 ## Environment

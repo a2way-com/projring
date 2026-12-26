@@ -50,11 +50,12 @@ type app struct {
 }
 
 type listJSON struct {
-	Name   string   `json:"name"`
-	Path   string   `json:"path"`
-	Remote string   `json:"remote,omitempty"`
-	Tags   []string `json:"tags,omitempty"`
-	Note   string   `json:"note,omitempty"`
+	Name              string   `json:"name"`
+	Path              string   `json:"path"`
+	Remote            string   `json:"remote,omitempty"`
+	Tags              []string `json:"tags,omitempty"`
+	Note              string   `json:"note,omitempty"`
+	LocalOnlyBranches []string `json:"localOnlyBranches,omitempty"`
 }
 
 type missingJSON struct {
@@ -239,11 +240,12 @@ func (a *app) list(args []string) int {
 	items := make([]listJSON, 0, len(projects))
 	for _, p := range projects {
 		items = append(items, listJSON{
-			Name:   p.Name,
-			Path:   a.dir(p),
-			Remote: p.Remote,
-			Tags:   p.Tags,
-			Note:   p.Note,
+			Name:              p.Name,
+			Path:              a.dir(p),
+			Remote:            p.Remote,
+			Tags:              p.Tags,
+			Note:              p.Note,
+			LocalOnlyBranches: p.LocalOnlyBranches,
 		})
 	}
 	if asJSON {
@@ -282,7 +284,7 @@ func (a *app) status(args []string) int {
 			continue
 		}
 		found[p.Name] = true
-		statuses = append(statuses, project.Inspect(p.Name, a.dir(p), fetch))
+		statuses = append(statuses, project.Inspect(p.Name, a.dir(p), fetch, p.LocalOnlyBranches...))
 	}
 	if asJSON {
 		if rc := a.printJSON(struct {

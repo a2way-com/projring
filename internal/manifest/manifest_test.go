@@ -11,6 +11,7 @@ path = ~/Projects/alpha
 remote = git@example.com:a/alpha.git
 tags = go, cli
 note = first project # inline comments are dropped
+local-only-branches = dev, wip
 
 [beta]
 path = ~/Projects/beta
@@ -44,6 +45,9 @@ func TestParseProjects(t *testing.T) {
 	if got := strings.Join(alpha.Tags, ","); got != "go,cli" {
 		t.Errorf("tags = %q", got)
 	}
+	if got := strings.Join(alpha.LocalOnlyBranches, ","); got != "dev,wip" {
+		t.Errorf("local-only-branches = %q", got)
+	}
 	if projects[2].Path != "" {
 		t.Errorf("gamma path = %q, want empty", projects[2].Path)
 	}
@@ -67,7 +71,12 @@ func TestAddRemove(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.Add(Project{Name: "delta", Path: "~/Projects/delta", Tags: []string{"x", "y"}})
+	f.Add(Project{
+		Name:              "delta",
+		Path:              "~/Projects/delta",
+		Tags:              []string{"x", "y"},
+		LocalOnlyBranches: []string{"dev"},
+	})
 	if len(f.Projects()) != 4 {
 		t.Fatalf("after add: %d projects, want 4", len(f.Projects()))
 	}
@@ -86,6 +95,9 @@ func TestAddRemove(t *testing.T) {
 	}
 	if p, ok := reparsed.Project("delta"); !ok || strings.Join(p.Tags, ",") != "x,y" {
 		t.Fatalf("round trip delta = %+v, %v", p, ok)
+	}
+	if p, ok := reparsed.Project("delta"); !ok || strings.Join(p.LocalOnlyBranches, ",") != "dev" {
+		t.Fatalf("round trip delta local-only-branches = %+v, %v", p, ok)
 	}
 }
 

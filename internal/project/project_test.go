@@ -64,6 +64,37 @@ func TestInspect(t *testing.T) {
 	}
 }
 
+func TestInspectLocalOnlyBranches(t *testing.T) {
+	work := initRepo(t)
+	gitRun(t, work, "branch", "dev")
+	if got := Inspect("work", work, false); got.State != NotInSync {
+		t.Fatalf("branch without upstream: state = %s, want %s", got.State, NotInSync)
+	}
+	got := Inspect("work", work, false, "dev")
+	if got.State != InSync {
+		t.Fatalf("ignored local-only branch: state = %s, want %s (%+v)", got.State, InSync, got)
+	}
+	var found bool
+	for _, b := range got.Branches {
+		if b.Name == "dev" {
+			found = true
+			if !b.LocalOnly {
+				t.Errorf("dev branch localOnly = false, want true")
+			}
+			if !b.Synced() {
+				t.Errorf("local-only branch Synced() = false, want true")
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("dev branch missing from %+v", got.Branches)
+	}
+	gitRun(t, work, "branch", "feature")
+	if got := Inspect("work", work, false, "dev"); got.State != NotInSync {
+		t.Fatalf("non-ignored branch without upstream: state = %s, want %s", got.State, NotInSync)
+	}
+}
+
 func TestInspectMissing(t *testing.T) {
 	st := Inspect("gone", filepath.Join(t.TempDir(), "nope"), false)
 	if st.State != Missing {

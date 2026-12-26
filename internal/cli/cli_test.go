@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -100,6 +101,63 @@ func TestDiscoverCheckClean(t *testing.T) {
 	projects = listProjects(t, base)
 	if len(projects) != 1 || projects[0].Name != "alpha" {
 		t.Fatalf("after clean: %+v", projects)
+	}
+}
+
+func gitRunCLI(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
+	}
+}
+
+func TestStatusLocalOnlyBranches(t *testing.T) {
+	base := t.TempDir()
+	remote := filepath.Join(base, "remote.git")
+	work := filepath.Join(base, "work")
+	gitRunCLI(t, base, "init", "--bare", "-b", "main", remote)
+	gitRunCLI(t, base, "init", "-b", "main", work)
+	gitRunCLI(t, work, "config", "user.email", "test@example.com")
+	gitRunCLI(t, work, "config", "user.name", "Test")
+	if err := os.WriteFile(filepath.Join(work, "file.txt"), []byte("one\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gitRunCLI(t, work, "add", ".")
+	gitRunCLI(t, work, "commit", "-m", "one")
+	gitRunCLI(t, work, "remote", "add", "origin", remote)
+	gitRunCLI(t, work, "push", "-u", "origin", "main")
+	gitRunCLI(t, work, "branch", "dev")
+
+	manifestPath := filepath.Join(base, "Projectsfile")
+	contents := "[work]\npath = " + work + "\nlocal-only-branches = dev\n"
+	if err := os.WriteFile(manifestPath, []byte(contents), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if projects := listProjects(t, base); len(projects) != 1 ||
+		len(projects[0].LocalOnlyBranches) != 1 || projects[0].LocalOnlyBranches[0] != "dev" {
+		t.Fatalf("list projects = %+v, want local-only dev", projects)
+	}
+	code, out, errOut := runCLI(t, base, "status", "--json")
+	if code != 0 {
+		t.Fatalf("status exited %d: %s", code, errOut)
+	}
+	var v struct {
+		Projects []project.Status `json:"projects"`
+	}
+	if err := json.Unmarshal([]byte(out), &v); err != nil {
+		t.Fatalf("status json: %v\n%s", err, out)
+	}
+	if len(v.Projects) != 1 || v.Projects[0].State != project.InSync {
+		t.Fatalf("status = %+v, want one in-sync project", v.Projects)
+	}
+	code, out, errOut = runCLI(t, base, "status", "-v")
+	if code != 0 {
+		t.Fatalf("status -v exited %d: %s", code, errOut)
+	}
+	if !strings.Contains(out, "dev") || !strings.Contains(out, "local-only (ignored)") {
+		t.Fatalf("status -v output = %q, want ignored dev branch", out)
 	}
 }
 
